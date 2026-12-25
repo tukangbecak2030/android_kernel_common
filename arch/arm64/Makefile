@@ -42,6 +42,12 @@ CC_FLAGS_NO_FPU	:= -mgeneral-regs-only
 
 KBUILD_CFLAGS	+= $(CC_FLAGS_NO_FPU) \
 		   $(compat_vdso) $(cc_has_k_constraint)
+KBUILD_CFLAGS	+= $(call cc-option,-mcpu=cortex-a725)
+ifeq ($(CONFIG_ARM64),y)
+ifneq ($(call cc-option-yn,-mcpu=cortex-a725),y)
+$(warning toolchain lacks -mcpu=cortex-a725 support; Cortex-A725 scheduling optimization is dropped)
+endif
+endif
 KBUILD_CFLAGS	+= $(call cc-disable-warning, psabi)
 KBUILD_AFLAGS	+= $(compat_vdso)
 
