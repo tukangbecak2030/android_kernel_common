@@ -176,11 +176,13 @@ static void sd_config_discard(struct scsi_disk *sdkp, struct queue_limits *lim,
 		max_blocks = min_not_zero(sdkp->max_unmap_blocks,
 					  (u32)SD_MAX_WS16_BLOCKS);
 #ifdef CONFIG_SCSI_FASTDISCARD
+		/* sd_set_special_bvec() allocates a single PAGE_SIZE page (8B
+		 * header + 16B per descriptor); cap descriptors to fit PAGE_SIZE. */
 		if (fd_info)
 			max_discard_segments =
 				min_t(unsigned int,
 				      fd_info->max_unmap_descriptors,
-				      0xffff);
+				      (PAGE_SIZE - 8) / 16);
 #endif
 		break;
 
@@ -1053,7 +1055,8 @@ static blk_status_t sd_setup_unmap_cmnd(struct scsi_cmnd *cmd)
 	u32 nr_blocks;
 	unsigned int data_len = 24;
 #ifdef CONFIG_SCSI_FASTDISCARD
-	unsigned int nr_segments = max_t(unsigned int, rq->nr_phys_segments, 1);
+	unsigned int nr_segments = clamp_t(unsigned int, rq->nr_phys_segments,
+					   1, (PAGE_SIZE - 8) / 16);
 	unsigned long total_blocks = 0;
 	unsigned int desc_off = 8;
 	struct xiaomi_fastdiscard_info *info;
