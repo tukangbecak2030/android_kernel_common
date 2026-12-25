@@ -1,4 +1,4 @@
-ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
+ifneq ($(wildcard $(DEVICE_MODULES_PATH)/Makefile),)
 
 subdir-ccflags-y += -Wno-missing-prototypes -Wno-error=array-bounds
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/include \
@@ -35,8 +35,6 @@ obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/gpu/drm/panel/
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mdp/
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/scp/
 obj-y += ../$(KMOD_REL_DIR)/connectivity/wlan/adaptor/wlan_page_pool/
-
-endif
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/mfd/
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/iio/adc/
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/rtc/
@@ -230,3 +228,5 @@ obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/minet/
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/lb/
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/miwill/
+
+endif

@@ -1,6 +1,6 @@
 config DEVICE_MODULES_ALLOW_BUILTIN
 	bool "allow builtin drivers into kernel image"
-	default y
+	default n
 	help
 	  All modules are default built as kernel modules.
 	  Set DEVICE_MODULES_ALLOW_BUILTIN=y to build modules
@@ -143,7 +143,7 @@ config SND_SOC_MTK_SMART_PHONE
 	  Mediatek PCM operation which is specific for smart phone product.
 
 config DEVICE_MODULES_ARM_FFA_TRANSPORT
-	bool "vendor ffa_v11 (FF-A v1.1 fork) builtin gate (rodin inline)"
+	tristate "vendor ffa_v11 (FF-A v1.1 fork) module gate (rodin inline)"
 	help
 	  Rodin-only gate for drivers/misc/mediatek/trusted_mem/ffa_v11 and the
 	  tmem_ffa build family. Kept separate from the kernel's
@@ -151,7 +151,7 @@ config DEVICE_MODULES_ARM_FFA_TRANSPORT
 	  ffa_bus_type/ffa_driver_register; enabling both breaks vmlinux link.
 
 config DEVICE_MODULES_TMEM_FFA
-	bool "vendor tmem_ffa (trusted_mem FFA variant) builtin (rodin inline)"
+	tristate "vendor tmem_ffa (trusted_mem FFA variant) module (rodin inline)"
 	depends on DEVICE_MODULES_ARM_FFA_TRANSPORT
 	help
 	  Builds the trusted_mem FFA-variant driver into the image. The device
@@ -262,7 +262,7 @@ config MTK_MET
 	  because sourcing the top-level drivers/misc/mediatek/Kconfig fails conf.
 
 config VIDEO_MEDIATEK_VCODEC_ENC_V2
-	bool "Video Vcodec ENC V2 (rodin split gate)"
+	tristate "Video Vcodec ENC V2 (rodin split gate)"
 	help
 	  Vendor mtk-vcodec/Makefile originally built both mtk-vcodec-dec-v2 and
 	  mtk-vcodec-enc-v2 under one gate; split here so enc-v2 can be toggled
@@ -515,7 +515,7 @@ config MTK_IRTX_PWM_SUPPORT
 	depends on RC_CORE && ARCH_MEDIATEK && MTK_PWM
 
 config MALI_MIDGARD
-	bool "Mali Midgard kbase (rodin inline; LD2.0 module mali_kbase_mt6899_r49)"
+	tristate "Mali Midgard kbase (rodin inline; LD2.0 module mali_kbase_mt6899_r49)"
 	default n
 
 config MALI_CSF_SUPPORT
@@ -551,11 +551,11 @@ config MALI_BASE_MODULES
 	default n
 
 config MALI_MEMORY_GROUP_MANAGER
-	bool "Mali memory group manager (rodin inline; module mali_mgm_mt6899_r49)"
+	tristate "Mali memory group manager (rodin inline; module mali_mgm_mt6899_r49)"
 	default n
 
 config MALI_PROTECTED_MEMORY_ALLOCATOR
-	bool "Mali protected memory allocator (rodin inline; module mali_prot_alloc_mt6899_r49)"
+	tristate "Mali protected memory allocator (rodin inline; module mali_prot_alloc_mt6899_r49)"
 	default n
 source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/sched/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/cache-auditor/Kconfig"

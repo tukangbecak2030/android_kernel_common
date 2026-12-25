@@ -30,9 +30,9 @@ endif
 .PHONY: rodin-default
 rodin-default:
 	+@if echo "$${MAKEFLAGS}" | grep -q jobserver; then \
-		$(MAKE) --no-print-directory Image.lz4; \
+		$(MAKE) --no-print-directory Image.lz4 modules; \
 	else \
-		$(MAKE) --no-print-directory -j$(RODIN_JOBS) Image.lz4; \
+		$(MAKE) --no-print-directory -j$(RODIN_JOBS) Image.lz4 modules; \
 	fi
 
 .DEFAULT_GOAL := rodin-default
