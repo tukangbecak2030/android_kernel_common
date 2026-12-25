@@ -1,0 +1,232 @@
+ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
+
+subdir-ccflags-y += -Wno-missing-prototypes -Wno-error=array-bounds
+subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/include \
+		    -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include \
+		    -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat \
+								-I$(DEVICE_MODULES_PATH)/include/uapi
+MTK_PLATFORM ?= mt6899
+KMOD_REL_DIR ?= ../kernel_modules
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/clocksource/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/aee/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/monitor_hang/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/sda/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/log_store/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mtprintk/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/tinysys_scmi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mminfra/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mkp/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/clk/mediatek/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/iommu/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/iommu/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/dma-buf/heaps/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/vcp/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/rpmsg/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/soc/mediatek/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/watchdog/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/nvmem/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/regulator/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/mailbox/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/interconnect/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/pinctrl/mediatek/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/gpu/drm/mediatek/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/gpu/drm/panel/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mdp/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/scp/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/wlan/adaptor/wlan_page_pool/
+
+endif
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/mfd/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/iio/adc/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/rtc/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/input/keyboard/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/mmc/host/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/phy/mediatek/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/i2c/busses/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/spmi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/memory/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/dcm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/smi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/power/supply/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/usb/usb_boost/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/usb/usb_meta/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/usb/usb_xhci/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/usb/mtu3/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/tty/serial/8250/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/dma/mediatek/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/spi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/typec/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/subpmic/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/dvfsrc/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/char/hw_random/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/char/rpmb/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/leds/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/clkbuf/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/cmdq/mailbox/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mme/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mmp/dummy/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mmdvfs/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/swpm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/hw_sem/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/i3c_i2c_wrap/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/i3c/master/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mtk-interconnect/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mmdebug/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/pidmap/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/power_throttling/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/slbc/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/sspm/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/performance/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/et/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mdpm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/pbm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/masp/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/kshrink_slabd/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/gate_ic/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/pwm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/reset/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/tee/teeperf/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/devfreq/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/sound/soc/mediatek/common/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mddp/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/vmm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mcupm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mmstat/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/elliptic/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/pmic_protect/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/nfc/nxp-i2c/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/nfc/p73-spi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/flashlight/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/flashlight/v4l2/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/ois/dw9781c/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/ois/dw9781d/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/vcm/v4l2/main_vcm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/vcm/v4l2/main2_vcm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/vcm/v4l2/main3_vcm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/vcm/v4l2/main4_vcm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/vcm/v4l2/sub_vcm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/usb/c2k_usb/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/usb/usb_rndis/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/usb/usb_logger/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/usb/usb_offload/
+obj-y += ../$(KMOD_REL_DIR)/met_drv_v3/met_api/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/sound/soc/mediatek/mt6899/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/sound/soc/mediatek/audio_dsp/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/sound/soc/mediatek/vow/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/vow/ver02/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/sound/soc/mediatek/ultrasound/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/sound/soc/codecs/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/pci/controller/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/trusted_mem/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/adsp/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/blocktag/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/extcon/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/ufs/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/cpufreq/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mtprof/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/jpeg/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/vdec_fmt/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/widevine_drm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/cm_mgr/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/geniezone/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/rps/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/ccmni/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/media/platform/mtk-vcodec/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/input/misc/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/gpu/mediatek/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/sensor/2.0/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/cg_ppt/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/media/platform/mtk-jpeg/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/qos/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/pgboost/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/pmsr/v3/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/thermal/mediatek/
+obj-y += ../$(KMOD_REL_DIR)/met_drv_v3/common/
+
+obj-y += ../$(KMOD_REL_DIR)/mtkcam/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/ips/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/cam_log/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lens/vcm/v4l2/media/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/mbraink/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/eccci/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/ccci_util/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/audio_ipi/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/connectivity/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/conn_scp/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/conninfra/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/connfem/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/wlan/core/gen4m/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/wlan/adaptor/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/bt/mt66xx/6899/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/fmradio/Build/connac2x/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/gps/data_link/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/gps/gps_scp/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/gps/gps_pwr/
+obj-y += ../$(KMOD_REL_DIR)/connectivity/gps/mi_gps_pwr/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/lpm/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/ssc/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/wla/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/atf/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/irtx/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/pwm/
+obj-y += ../$(KMOD_REL_DIR)/mtkcam/scpsys/mtk-aov/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/apusys/
+obj-y += ../$(KMOD_REL_DIR)/gpu/mt6899/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/sched/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/cache-auditor/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/perf_common/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/task_turbo/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/mediatek/cpufreq_lite/
+obj-y += ../$(KMOD_REL_DIR)/hbt_driver/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/power/xm_power/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/miev/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/mi_mem_engine/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/metis/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/mi_schedule/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/xr_qi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/perf_actuator/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/millet/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/millet_oem_cgroup/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/mi_log/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/thermal/xiaomi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/mihw/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/staging/binder_prio/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/hwid/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/simtray/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/scene_swappiness/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/mi_exception_log/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/memory/xiaomi/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/input/fingerprint/xiaomi_fp/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/tee/mitee/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/bootmonitor/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/input/touchscreen/xiaomi_touch_rodin/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/input/touchscreen/goodix_brl_rodin/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/input/touchscreen/focaltech_rodin/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/mi_mempool/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/migt/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/minet/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/lb/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/misc/xiaomi/miwill/

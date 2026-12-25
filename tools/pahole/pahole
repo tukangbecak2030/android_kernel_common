@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+if [ ! -x "$dir/pahole-v1.32" ]; then
+	exec pahole "$@"
+fi
+
+LD_LIBRARY_PATH="$dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH
+exec "$dir/pahole-v1.32" "$@"

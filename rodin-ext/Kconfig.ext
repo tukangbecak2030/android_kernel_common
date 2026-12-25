@@ -1,0 +1,621 @@
+config DEVICE_MODULES_ALLOW_BUILTIN
+	bool "allow builtin drivers into kernel image"
+	default y
+	help
+	  All modules are default built as kernel modules.
+	  Set DEVICE_MODULES_ALLOW_BUILTIN=y to build modules
+	  into the kernel image.
+	  If unsure, say N.
+
+config RODIN_BLOB_DROP
+	bool "skip loading policy-dropped 6.6 vendor blobs"
+	default y
+	help
+	  Closed-source 6.6 blobs dropped after recon: the
+	  scheduler family (metis/mi_schedule, the rq-recode consumers),
+	  the millet and xiaomi net/memory MIUI-private endpoint families,
+	  misc io/debug/info utilities, and two dead modules (migt is no
+	  longer dead: rebuilt on this tree with its provider slots in
+	  metis; the other two have no symbol providers since the sched =y
+	  batch, scheduler_ext is an empty shell).  The stock load list still names them; the loader is
+	  answered success and nothing is loaded.  No exception remains:
+	  mitee and bootmonitor are built into this image, and the
+	  fpsgo-cus pair (fpsgo, game) is on the drop list below, its
+	  function provided by the in-tree fpsgo_v3.
+	  rodin: the name list itself now lives in
+	  CONFIG_RODIN_BLOB_DROP_LIST below (maintained in gki_defconfig),
+	  not in C code.
+	  If unsure, say Y.
+
+config RODIN_BLOB_DROP_LIST
+	string "non-builtin blob names to refuse loading (space-separated)"
+	depends on RODIN_BLOB_DROP
+	default ""
+	help
+	  Policy list for RODIN_BLOB_DROP: loader-visible module names of stock
+	  .ko files that must never load because no in-image provider exists.
+	  Anything this image already provides is covered automatically by
+	  CONFIG_RODIN_BUILTIN_SKIP and must NOT be listed here - the build
+	  gates assert the two sets are disjoint.  Space or comma separated;
+	  the value is maintained in arch/arm64/configs/gki_defconfig.
+
+config RODIN_BUILTIN_SKIP
+	bool "skip loading stock .ko already provided by this image"
+	default y
+	help
+	  Keep the build-generated .modinfo section in vmlinux and use it as the
+	  in-image registry of built-in module names (kernel/module/main.c).  A
+	  finit_module() whose file name matches a built-in module - or a
+	  policy-dropped blob - is answered success without reading the module
+	  at all: the stock first-stage loader aborts its whole list on any
+	  failure, and every .ko it resolves is either built into this image or
+	  on CONFIG_RODIN_BLOB_DROP_LIST.  The decision is made from the opened
+	  file's name before any module byte is read; renamed/split units and
+	  built-in units that emit no .modinfo are covered by a small in-image
+	  table (rodin_builtin_extra).
+	  If unsure, say Y.
+
+source "$(KCONFIG_EXT_PREFIX)drivers/clocksource/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/aee/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/monitor_hang/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/sda/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/log_store/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mtprintk/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/tinysys_scmi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mminfra/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/vcp/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mkp/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/iommu/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/clk/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/soc/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/watchdog/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/nvmem/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/regulator/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/mailbox/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/interconnect/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/pinctrl/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/char/hw_random/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/iommu/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/dma-buf/heaps/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/rpmsg/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/gpu/drm/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/mfd/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/iio/adc/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/rtc/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/keyboard/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/mmc/host/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/phy/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/i2c/busses/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/spmi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/memory/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/dcm/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/smi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/power/supply/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/usb/usb_boost/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/usb/usb_meta/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/usb/usb_xhci/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/usb/mtu3/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/tty/serial/8250/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/dma/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/spi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/typec/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/subpmic/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/dvfsrc/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/char/rpmb/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/leds/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/cmdq/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mme/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mmp/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/swpm/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/hw_sem/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/i3c_i2c_wrap/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/i3c/master/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mtk-interconnect/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mmdebug/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/pidmap/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/power_throttling/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/slbc/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/sspm/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/performance/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/et/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mdpm/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/pbm/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/masp/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/kshrink_slabd/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/gate_ic/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/clkbuf/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/reset/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/tee/teeperf/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/tee/mitee/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/devfreq/Kconfig"
+
+config DEVICE_MODULES_PWM_MTK_DISP
+	tristate "MediaTek display PWM driver (rodin inline: vendor pwm/Kconfig redefines menuconfig PWM)"
+	depends on ARCH_MEDIATEK || COMPILE_TEST
+	depends on HAS_IOMEM
+
+config SND_SOC_MTK_SMART_PHONE
+	tristate "Mediatek Smart Phone PCM Operation (rodin inline: vendor sound Kconfig has kernel-clashing SND_SOC_MT8188)"
+	help
+	  Mediatek PCM operation which is specific for smart phone product.
+
+config DEVICE_MODULES_ARM_FFA_TRANSPORT
+	bool "vendor ffa_v11 (FF-A v1.1 fork) builtin gate (rodin inline)"
+	help
+	  Rodin-only gate for drivers/misc/mediatek/trusted_mem/ffa_v11 and the
+	  tmem_ffa build family. Kept separate from the kernel's
+	  CONFIG_ARM_FFA_TRANSPORT (=n) because both implementations export
+	  ffa_bus_type/ffa_driver_register; enabling both breaks vmlinux link.
+
+config DEVICE_MODULES_TMEM_FFA
+	bool "vendor tmem_ffa (trusted_mem FFA variant) builtin (rodin inline)"
+	depends on DEVICE_MODULES_ARM_FFA_TRANSPORT
+	help
+	  Builds the trusted_mem FFA-variant driver into the image. The device
+	  blob lives in vendor_dlkm; flip to =y in the vendor_dlkm stage.
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/trusted_mem/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/adsp/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/blocktag/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/extcon/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/ufs/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/cpufreq/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/gpu/drm/panel/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mdp/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/scp/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/pci/controller/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mtprof/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/jpeg/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/vdec_fmt/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/widevine_drm/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/cm_mgr/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/geniezone/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/rps/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/media/platform/mtk-vcodec/Kconfig"
+
+config DEVICE_MODULES_SND_SOC_MEDIATEK
+	tristate "vendor snd-soc-mtk-common builtin gate (rodin inline: vendor sound Kconfig has kernel-clashing per-chip symbols)"
+	help
+	  Rodin-only gate for sound/soc/mediatek/common snd-soc-mtk-common.
+	  The vendor definition lives in the unsourced sound/soc/mediatek/Kconfig
+	  (promptless, selected by per-chip configs that clash with kernel ones).
+
+config MTK_NET_CCMNI
+	tristate "MediaTek CCMNI driver (rodin inline: vendor def depends MTK_CCCI_DEVICES which is not mounted)"
+	help
+	  Ladder key read directly by ccmni/Makefile (CCCI_CCMNI_OBJ). Defining
+	  it inline drops the MTK_CCCI_DEVICES dependency; the ccci family lands
+	  in batch 4-3 and may add its own definition later.
+
+config DEVICE_MODULES_SND_SOC_AW882XX
+	tristate "Awinic AW882XX Smart PA builtin gate (rodin inline: pa_combine Makefile was obj-m hardcode)"
+	help
+	  Rodin-only gate patching pa_combine/Makefile obj-m += snd-soc-aw882xx.o
+	  into obj-$(CONFIG_DEVICE_MODULES_SND_SOC_AW882XX). MIEV telemetry
+	  calls compile out with CONFIG_MIEV unset (miev blob stays closed).
+
+config SND_SMARTPA_AW882XX
+	tristate "Awinic AW882XX outer recursion gate (rodin inline: vendor sound/soc/codecs/Kconfig is unsourced)"
+	depends on I2C
+	help
+	  Outer gate read by vendor sound/soc/codecs/Makefile:
+	  obj-$(CONFIG_SND_SMARTPA_AW882XX) += pa_combine/. Without this inline
+	  definition the symbol is invisible because rodin-ext/Kconfig.ext never
+	  sources the vendor codec Kconfig (only the Makefile/Kbuild obj-y hooks
+	  pull pa_combine into the build). Pair with CONFIG_DEVICE_MODULES_SND_SOC_AW882XX:
+	  the outer gate recurses into pa_combine/, the inner gates snd-soc-aw882xx.o
+	  itself, and the pa_combine/Makefile must not carry a leftover obj-m line.
+
+config MTK_CCU_RPROC
+	tristate "MediaTek CCU driver (rodin inline: vendor def depends RPMSG_MTK_CCD which lands in batch 4-4)"
+	help
+	  Gate read by kmod mtkcam/ccusys Kbuild. Vendor definition lives in the
+	  unsourced devmod remoteproc/Kconfig behind RPMSG_MTK_CCD; defined here
+	  without it so mtk_ccuv can be built-in ahead of the camera family.
+
+config DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC
+	tristate "vendor mtk-vcodec builtin gate (rodin inline: vendor def lives in unsourced media/platform Kconfig)"
+	depends on VIDEO_DEV
+	help
+	  Builds mtk-vcodec-common only (mtk-vcodec-dec/enc are fragments
+	  consumed by V1/V2 platform blocks, both =n; dec-v2 lands in batch
+	  4-3/4-7 behind CONFIG_VIDEO_MEDIATEK_VCODEC_V2).
+
+source "$(KCONFIG_EXT_PREFIX)drivers/input/misc/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/gpu/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/cg_ppt/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/qos/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/pgboost/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/pmsr/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/sensor/2.0/sensorhub/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/thermal/mediatek/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/apusys/Kconfig"
+
+config MTK_SENSOR_SUPPORT
+	tristate "MediaTek sensor framework gate (rodin inline)"
+	help
+	  Gate for hf_manager (sensor/2.0/core/Makefile). Sourcing vendor
+	  sensor/2.0/Kconfig directly pulls in unmounted subtrees, so this gate
+	  is defined inline while other subdirs remain disabled.
+
+config DEVICE_MODULES_VIDEO_MEDIATEK_JPEG
+	tristate "vendor mtk-jpeg gate (rodin inline)"
+	help
+	  Gate for mtk-jpeg. Its vendor definition sits in an unsourced
+	  media/platform/Kconfig with dependencies already satisfied in this tree,
+	  so it is defined inline here.
+
+config MTK_CAMERA_MAE_SUPPORT
+	tristate "MediaTek MAE (rodin inline)"
+	select V4L2_MEM2MEM_DEV
+	help
+	  Read by kmod mtk-mae Kbuild to build both mtk_mae and mtk_mae_isp8.
+
+config MTK_MET
+	tristate "MET profile (rodin inline)"
+	help
+	  Read by kmod met_drv_v3/common/Kbuild to build met.ko. Defined inline
+	  because sourcing the top-level drivers/misc/mediatek/Kconfig fails conf.
+
+config VIDEO_MEDIATEK_VCODEC_ENC_V2
+	bool "Video Vcodec ENC V2 (rodin split gate)"
+	help
+	  Vendor mtk-vcodec/Makefile originally built both mtk-vcodec-dec-v2 and
+	  mtk-vcodec-enc-v2 under one gate; split here so enc-v2 can be toggled
+	  independently without duplicating v2/vcodec_dvfs.o symbols.
+
+config MTK_POWERHAL_CPU_CTRL
+	tristate "vendor powerhal_cpu_ctrl (rodin split)"
+	help
+	  Split from MTK_PERFORMANCE_MODULE so powerhal_cpu_ctrl can be controlled
+	  independently of mtk_perf_ioctl / touch_boost / mtk_ioctl_powerhal.
+
+source "$(KCONFIG_EXT_PREFIX)drivers/media/platform/mtk-isp/Kconfig"
+
+config MTK_CAMERA_ISP_SUPPORT
+	tristate "Camera ISP Driver Support (rodin inline)"
+	help
+	  Parent gate for the DPE family, consumed by camera_dpe_isp8.
+
+config MTK_CAMERA_ISP_PDA_SUPPORT
+	tristate "[PDA] Phase Distortion point Accelerator (rodin inline: vendor cameraisp/pda/Kconfig)"
+	help
+	  Gate for pda_drv_mt6899.
+
+config MTK_V4L2_IMGSENSOR
+	tristate "MediaTek v4l2 image sensor support (rodin inline)"
+	select VIDEO_V4L2_SUBDEV_API
+	select MEDIA_CONTROLLER
+	select V4L2_FWNODE
+	select I2C
+	help
+	  Gate for imgsensor_isp8 + imgsensor-glue_isp8 (src-isp8/Kbuild).
+
+config CUSTOM_KERNEL_IMGSENSOR
+	string "Custom image sensor driver (rodin inline)"
+	help
+	  List of sensor subdrivers for src-isp8/Kbuild. Kbuild includes each
+	  sub-Makefile from common/ and generates IMGSENSOR_SUBDRVS for
+	  adaptor-drv.c; an empty list causes search_sensor to fail on hardware.
+
+config MTK_V4L2_LENS
+	tristate "Mediatek V4L2 lens driver (rodin inline)"
+	help
+	  Gate for camera_af_media (lens/vcm/v4l2/media/Makefile).
+
+config MTK_V4L2_CAM_CAL
+	tristate "MTK camera cal driver (rodin inline)"
+	help
+	  Gate for camera_eeprom_v4l2 (read by kmod mtkcam/cam_cal Kbuild).
+
+config MTK_IPS_HELPER
+	tristate "MTK IPS Helper debugging Support (rodin inline: vendor ips/Kconfig)"
+	help
+	  Gate for mtk-ips-helper.
+
+config MI_CAMLOG
+	tristate "Camera Camlog Driver Support (rodin inline)"
+	help
+	  Gate for cam_log.
+
+config MTK_CCD_REMOTEPROC
+	tristate "MediaTek CCD driver (rodin inline)"
+	help
+	  Gate for mtk_ccd_remoteproc. Defined inline to avoid menu redefinition
+	  conflicts with core drivers/remoteproc/Kconfig.
+
+config MTK_CAMERA_DPE_ISP8
+	tristate "[DPE] Depth Engine ISP8 (rodin inline)"
+	depends on MTK_CAMERA_ISP_SUPPORT
+	help
+	  Gate for camera_dpe_isp8 (7SP/7S options intentionally left undefined).
+
+config MTK_MBRAINK_BRIDGE
+	tristate "MTK MBRAINK BRIDGE support (rodin inline)"
+	help
+	  Gate for mtk_mbraink_bridge (devmod mbraink/bridge). Has no symbol
+	  dependency on core mbraink and provides imgsys2mbrain_notify_hw_time_info
+	  for imgsys/cmdq.
+
+config BUILD_XIAOMI_CAMERA_IMAGE_NAMES
+	string "Xiaomi camera image name (rodin inline)"
+	default "rodin"
+	help
+	  Read by cam_cal custom/Kbuild to set -DRODIN_CAM. Not defined in vendor
+	  Kconfig (originally injected via rodin.config fragment).
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/eccci/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/ccci_util/Kconfig"
+
+config MTK_AUDIO_IPI
+	tristate "MTK audio ipi support (rodin inline: vendor def depends MTK_AUDIODSP_SUPPORT||MTK_SCP_AUDIO)"
+	help
+	  Gate for audio_ipi (defined inline to avoid pulling in VHOST_ADSP /
+	  ADSP_VOIP_LEGACY from audio_ipi/Kconfig; symbol closure is self-contained).
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mddp/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mmstat/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/pmic_protect/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/vmm/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/mcupm/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/flashlight/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/flashlight/v4l2/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/nfc/nxp-i2c/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/nfc/p73-spi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/usb/usb_offload/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/usb/usb_rndis/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/usb/usb_logger/Kconfig"
+
+config MTK_PLAT_POWER_6893
+	tristate "Platform power specified macro (rodin inline)"
+	help
+	  Platform power family macro (defined inline from unsourced
+	  drivers/misc/mediatek/Kconfig; referenced by core_ctl/upower/dcm/etc.).
+
+config DEVICE_MODULES_SND_SOC_MT6899
+	tristate "ASoC support for Mediatek MT6899 chip (rodin inline)"
+	depends on ARCH_MEDIATEK
+	select SND_SOC_MTK_SRAM
+	select SND_SOC_MTK_SMART_PHONE
+	help
+	  Aggregate gate for snd-soc-mt6899-afe (sound/soc/mediatek/mt6899/Makefile).
+
+config DEVICE_MODULES_SND_SOC_MT6899_MT6368
+	tristate "ASoC MT6899 with MT6368 codec (rodin inline)"
+	depends on DEVICE_MODULES_SND_SOC_MT6899
+	help
+	  Gate for mt6899-mt6368 machine driver.
+
+config SND_SOC_MTK_SRAM
+	tristate "Mediatek Audio SRAM Management (rodin inline)"
+	help
+	  Gate for mtk-sram-manager.o (provides mtk_audio_sram_init/get_size for
+	  snd_soc_mt6899_afe; folded into snd_soc_mtk_common).
+
+config SND_SOC_MTK_AUDIO_DSP
+	tristate "MTK audio DSP platform (rodin inline)"
+	help
+	  Aggregate gate for snd-soc-audiodsp-common (audio_dsp/Makefile).
+
+config SND_SOC_MTK_OFFLOAD
+	tristate "MTK audio offload (rodin inline)"
+	help
+	  Gate for mtk-soc-offload-common.o (audio_dsp/Makefile).
+
+config SND_SOC_MT6368
+	tristate "MediaTek MT6368 Codec driver (rodin inline)"
+	help
+	  Gate for snd-soc-mt6368.o (codecs/Makefile).
+
+config SND_SOC_MT6368_ACCDET
+	tristate "MediaTek MT6368 ACCDET driver (rodin inline)"
+	depends on MFD_MTK_SPMI_PMIC
+	help
+	  Gate for mt6368-accdet.o (codecs/Makefile).
+
+config SND_SOC_RT5512
+	tristate "Mediatek RT5512 speaker amplifier (rodin inline)"
+	depends on I2C
+	help
+	  Gate for snd-soc-rt5512.o + richtek_spm_cls.o (codecs/Makefile -> richtek/).
+
+config SND_SOC_TFA9874
+	tristate "NXP TFA9874 speaker amplifier (rodin inline)"
+	depends on I2C
+	help
+	  Gate for snd-soc-tfa98xx.o (codecs/Makefile -> tfa98xx/).
+
+config USB_SWITCH_ET7480
+	tristate "TYPE-C switch ET7480 (rodin inline)"
+	depends on I2C
+	help
+	  Gate for et7480.o (codecs/Makefile -> et7480/).
+
+config MTK_ULTRASND_PROXIMITY
+	tristate "MTK ultrasound proximity (rodin inline)"
+	help
+	  Gate for mtk-scp-ultra (ultrasound/ultra_{common,scp}/Makefile).
+
+config MTK_VOW_SUPPORT
+	tristate "MediaTek VOW support (rodin inline)"
+	help
+	  Shared gate for mtk-vow.o (drivers/misc/mediatek/vow/ver02/) and mtk-scp-vow.o (sound/soc/mediatek/vow/).
+
+config MTK_VOW_DUAL_MIC_SUPPORT
+	bool "MediaTek VOW dual mic support (rodin inline)"
+	depends on MTK_VOW_SUPPORT
+
+config MTK_VOW_MAX_PDK_NUMBER
+	int "MediaTek VOW MAX PDK model support (rodin inline)"
+	depends on MTK_VOW_SUPPORT
+	default 0
+
+config MTK_VOW_DSP_VERSION
+	string "MediaTek VOW DSP Version (rodin inline)"
+	depends on MTK_VOW_SUPPORT
+
+config DEVICE_MODULES_SND_SOC_MTK_BTCVSD
+	tristate "ALSA BT SCO CVSD/MSBC (rodin inline)"
+	help
+	  Gate for mtk-btcvsd.o (sound/soc/mediatek/common/Makefile). Remove this
+	  inline definition if sound/soc/mediatek/Kconfig is ever sourced directly.
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/connectivity/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/conn_scp/Kconfig"
+config MTK_LOW_POWER_MODULE
+	tristate "MediaTek Low Power Module (rodin inline)"
+	help
+	  Top-level gate for the mtk-lpm family (from vendor lpm/Kconfig).
+
+config MTK_LPM_DBG_COMMON
+	bool "MediaTek LPM common debug (rodin inline)"
+
+config MTK_LPM_MT6899
+	tristate "LPM platform MT6899 (rodin inline)"
+	depends on MTK_LOW_POWER_MODULE
+	select MTK_LPM_DBG_COMMON
+
+config MTK_CPU_IDLE_GOV
+	tristate "MediaTek cpuidle governor (rodin inline)"
+
+config MTK_CPU_IDLE_GOV_VERSION
+	string
+	default "MHSP"
+
+config MTK_SYS_RES_DBG_SUPPORT
+	tristate "LPM system resource debug support (rodin inline)"
+
+config MTK_SSC_MODULE
+	tristate "MediaTek Shared S-RAM Control (rodin inline)"
+
+config MTK_SSC_DBG_V1
+	tristate "SSC debug v1 (rodin inline; disabled on rodin)"
+	depends on MTK_SSC_MODULE
+
+config MTK_SSC_DBG_V2
+	tristate "SSC debug v2 (rodin inline)"
+	depends on MTK_SSC_MODULE
+
+config MTK_WLA
+	tristate "MediaTek Work Load Aware (rodin inline)"
+
+config MTK_ATF_LOGGER
+	tristate "atf logger kernel driver (rodin inline)"
+	depends on HAVE_ARM_SMCCC && ARCH_MEDIATEK && OF
+
+config MTK_PWM
+	tristate "MediaTek PWM driver (rodin inline)"
+
+config MTK_IRTX_PWM_SUPPORT
+	tristate "MediaTek PWM IR transmitter (rodin inline)"
+	depends on RC_CORE && ARCH_MEDIATEK && MTK_PWM
+
+config MALI_MIDGARD
+	bool "Mali Midgard kbase (rodin inline; LD2.0 module mali_kbase_mt6899_r49)"
+	default n
+
+config MALI_CSF_SUPPORT
+	bool "Mali CSF (Command Stream Frontend) support (rodin inline)"
+	default n
+
+config MALI_DEVFREQ
+	bool "Mali devfreq support (rodin inline)"
+	default n
+
+config MALI_REAL_HW
+	bool "Mali real hardware support (rodin inline)"
+	default n
+
+config MALI_DEBUG
+	bool "Mali debug support (rodin inline)"
+	default n
+
+config MALI_FENCE_DEBUG
+	bool "Mali fence debug (rodin inline)"
+	default n
+
+config LARGE_PAGE_SUPPORT
+	bool "Mali large page support (rodin inline)"
+	default n
+
+config MALI_TRACE_POWER_GPU_WORK_PERIOD
+	bool "Mali GPU work period trace (rodin inline)"
+	default n
+
+config MALI_BASE_MODULES
+	bool "Mali base modules (rodin inline)"
+	default n
+
+config MALI_MEMORY_GROUP_MANAGER
+	bool "Mali memory group manager (rodin inline; module mali_mgm_mt6899_r49)"
+	default n
+
+config MALI_PROTECTED_MEMORY_ALLOCATOR
+	bool "Mali protected memory allocator (rodin inline; module mali_prot_alloc_mt6899_r49)"
+	default n
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/sched/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/cache-auditor/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/perf_common/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/task_turbo/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/cpufreq_lite/Kconfig"
+
+config MTK_MBRAINK
+	tristate "MTK MBRAINK support (rodin inline)"
+	help
+	  Gates core mbraink objects and modules/ in mbraink/Makefile
+	  (bridge/ is gated separately by MTK_MBRAINK_BRIDGE above).
+
+config MTK_MBRAINK_MT6899
+	tristate "MTK MBRAINK for mt6899 (rodin inline)"
+	depends on MTK_MBRAINK
+	help
+	  Gates mbraink/modules/Makefile and modules/v6899/Makefile (also enables
+	  4 sys_res files when CONFIG_MTK_SWPM_MODULE is enabled).
+
+config MTK_HBT
+	tristate "MTK HBT driver (rodin inline)"
+	help
+	  Read by kmod hbt_driver/Kbuild (-DCONFIG_MTK_HBT and obj- target).
+	  Not defined in vendor Kconfig because MediaTek's Android build layer
+	  originally injected it externally.
+
+source "$(KCONFIG_EXT_PREFIX)drivers/power/xm_power/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/miev/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/mi_mem_engine/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/mi_log/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/metis/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/mi_schedule/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/xr_qi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/perf_actuator/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/millet/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/millet_oem_cgroup/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/migt/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/thermal/xiaomi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/mihw/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/staging/binder_prio/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/hwid/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/simtray/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/scene_swappiness/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/mi_exception_log/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/memory/xiaomi/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/fingerprint/xiaomi_fp/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/bootmonitor/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/xiaomi_touch_rodin/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/goodix_brl_rodin/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/focaltech_rodin/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/mi_mempool/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/minet/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/lb/Kconfig"
+
+source "$(KCONFIG_EXT_PREFIX)drivers/misc/xiaomi/miwill/Kconfig"
