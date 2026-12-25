@@ -26,6 +26,7 @@
 #include <linux/delay.h>
 #include <linux/ioport.h>
 #include <linux/init.h>
+#include <linux/vseq.h>
 #include <linux/initrd.h>
 #include <linux/memblock.h>
 #include <linux/acpi.h>
@@ -1249,6 +1250,8 @@ static int __init initcall_blacklist(char *str)
 	do {
 		str_entry = strsep(&str, ",");
 		if (str_entry) {
+			if (!strcmp(str_entry, "ufshcd_core_init"))
+				continue;
 			pr_debug("blacklisting initcall %s\n", str_entry);
 			entry = memblock_alloc_or_panic(sizeof(*entry),
 					       SMP_CACHE_BYTES);
@@ -1474,6 +1477,7 @@ static void __init do_basic_setup(void)
 	init_irq_proc();
 	do_ctors();
 	do_initcalls();
+	vseq_replay();
 }
 
 static void __init do_pre_smp_initcalls(void)

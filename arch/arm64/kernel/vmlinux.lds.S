@@ -215,6 +215,8 @@ SECTIONS
 	/* everything from this point to __init_begin will be marked RO NX */
 	RO_DATA(PAGE_SIZE)
 
+	RODIN_SKIP_REG
+
 	HYPERVISOR_RODATA_SECTIONS
 
 	.got : { *(.got) }
@@ -295,6 +297,7 @@ SECTIONS
 		INIT_SETUP(16)
 		INIT_CALLS
 		CON_INITCALL
+		VSEQ_ENTRIES
 		INIT_RAM_FS
 		*(.init.altinstructions .init.bss)	/* from the EFI stub */
 	}
