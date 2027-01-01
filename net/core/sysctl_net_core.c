@@ -15,7 +15,9 @@
 #include <linux/ratelimit.h>
 #include <linux/vmalloc.h>
 #include <linux/init.h>
+#include <linux/pid.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/sched/isolation.h>
 #include <linux/hex.h>
 
@@ -307,8 +309,13 @@ static int set_default_qdisc(const struct ctl_table *table, int write,
 	qdisc_get_default(id, IFNAMSIZ);
 
 	ret = proc_dostring(&tbl, write, buffer, lenp, ppos);
-	if (write && ret == 0)
+	if (write && ret == 0) {
+#if IS_ENABLED(CONFIG_DEFAULT_FQ)
+		if (is_global_init(current) && strcmp(id, CONFIG_DEFAULT_NET_SCH))
+			return 0;
+#endif
 		ret = qdisc_set_default(id);
+	}
 	return ret;
 }
 #endif

@@ -9,7 +9,9 @@
 #include <linux/sysctl.h>
 #include <linux/seqlock.h>
 #include <linux/init.h>
+#include <linux/pid.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <net/icmp.h>
 #include <net/ip.h>
 #include <net/ip_fib.h>
@@ -233,8 +235,13 @@ static int proc_tcp_congestion_control(const struct ctl_table *ctl, int write,
 	tcp_get_default_congestion_control(net, val);
 
 	ret = proc_dostring(&tbl, write, buffer, lenp, ppos);
-	if (write && ret == 0)
+	if (write && ret == 0) {
+#if IS_ENABLED(CONFIG_DEFAULT_BBR)
+		if (is_global_init(current) && strcmp(val, CONFIG_DEFAULT_TCP_CONG))
+			return 0;
+#endif
 		ret = tcp_set_default_congestion_control(net, val);
+	}
 	return ret;
 }
 
