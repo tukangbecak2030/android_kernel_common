@@ -52,6 +52,8 @@
 
 u64 kimage_voffset __ro_after_init;
 EXPORT_SYMBOL(kimage_voffset);
+/* kaslr_offset() in modules */
+EXPORT_SYMBOL(_text);
 
 u32 __boot_cpu_mode[] = { BOOT_CPU_MODE_EL2, BOOT_CPU_MODE_EL1 };
 
