@@ -198,3 +198,8 @@ obj-y				+= resctrl/
 
 obj-$(CONFIG_DIBS)		+= dibs/
 obj-$(CONFIG_S390)		+= s390/
+
+# Descend into the vendor extension tree when configured.
+# KCONFIG_EXT_PREFIX carries the extension directory with a
+# trailing slash, defaulting to the empty root Makefile.ext.
+include $(srctree)/$(KCONFIG_EXT_PREFIX)Makefile.ext
