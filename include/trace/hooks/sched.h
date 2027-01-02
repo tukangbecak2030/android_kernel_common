@@ -429,6 +429,9 @@ DECLARE_RESTRICTED_HOOK(android_rvh_dequeue_task_idle,
 DECLARE_HOOK(android_vh_task_cmdline_prio_inherit,
 	TP_PROTO(struct task_struct *p, int *saved_prio, bool *prio_inherited),
 	TP_ARGS(p, saved_prio, prio_inherited));
+DECLARE_HOOK(android_vh_mmput,
+	TP_PROTO(struct mm_struct *mm),
+	TP_ARGS(mm));
 
 DECLARE_RESTRICTED_HOOK(android_rvh_set_cpus_allowed_common,
 	TP_PROTO(struct task_struct *p, const struct cpumask *new_mask),
