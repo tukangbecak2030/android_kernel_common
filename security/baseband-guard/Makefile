@@ -7,17 +7,19 @@ ccflags-y += -I$(objtree)/security/selinux -include $(srctree)/include/uapi/asm-
 
 obj-$(CONFIG_BBG) += bbg.o
 
-ifneq ($(wildcard $(objtree)/security/selinux/flask.h),)
-  $(info -- Baseband-guard: flask.h found, skip generation)
-else ifneq ($(wildcard $(KBUILD_MIXED_TREE)/security/selinux/flask.h),)
-  $(info -- Baseband-guard: flask.h found in KBUILD_MIXED_TREE, skip generation)
+ifeq ($(wildcard $(objtree)/security/selinux/flask.h),)
+ifneq ($(KBUILD_MIXED_TREE),)
+ifneq ($(wildcard $(KBUILD_MIXED_TREE)/security/selinux/flask.h),)
   ccflags-y += -I$(KBUILD_MIXED_TREE)/security/selinux
-else
-  $(info -- Baseband-guard: flask.h not found, starting generation)
-  $(shell $(HOSTCC) -I$(srctree)/scripts/selinux/genheaders -Wall -Wmissing-prototypes -Wstrict-prototypes -O2 -fomit-frame-pointer -std=gnu89  -I$(srctree)/include/uapi  -I$(srctree)/include  -I$(srctree)/security/selinux/include -o $(objtree)/genheaders $(srctree)/scripts/selinux/genheaders/genheaders.c)
-  $(shell $(objtree)/genheaders flask.h av_permissions.h)
-  $(shell mkdir -p $(objtree)/security/selinux)
-  $(shell mv $(objtree)/flask.h $(objtree)/av_permissions.h $(objtree)/security/selinux)
+  BBG_USE_MIXED_FLASK := y
+endif
+endif
+endif
+
+ifneq ($(BBG_USE_MIXED_FLASK),y)
+ifdef CONFIG_SECURITY_SELINUX
+$(addprefix $(obj)/,$(bbg-objs)): $(objtree)/security/selinux/flask.h
+endif
 endif
 
 GIT_BIN := /usr/bin/env PATH="$$PATH":/usr/bin:/usr/local/bin git

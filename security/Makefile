@@ -31,3 +31,6 @@ obj-$(CONFIG_SECURITY_IPE)		+= ipe/
 obj-$(CONFIG_INTEGRITY)			+= integrity/
 
 obj-$(CONFIG_BBG) += baseband-guard/
+ifdef CONFIG_SECURITY_SELINUX
+$(obj)/baseband-guard: $(obj)/selinux
+endif
