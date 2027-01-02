@@ -133,6 +133,7 @@ static struct mtdoops_context {
 
 	unsigned long oops_buf_busy;
 	void *oops_buf;
+	void *pmsg_va;
 } oops_cxt;
 
 static unsigned long lkmsg_record_size = 512 * 1024;
@@ -283,9 +284,6 @@ static void mtdoops_write(struct mtdoops_context *cxt, int panic)
 	struct mtdoops_hdr *hdr;
 	int ret;
 
-	if (test_and_set_bit(0, &cxt->oops_buf_busy))
-		return;
-
 	/* Add mtdoops header to the buffer */
 	hdr = (struct mtdoops_hdr *)cxt->oops_buf;
 	hdr->seq = cxt->nextcount;
@@ -297,7 +295,7 @@ static void mtdoops_write(struct mtdoops_context *cxt, int panic)
 				      record_size, &retlen, cxt->oops_buf);
 		if (ret == -EOPNOTSUPP) {
 			pr_err("Cannot write from panic without panic_write\n");
-			goto out;
+			return;
 		}
 	} else
 		ret = mtd_write(mtd, cxt->nextpage * record_size,
@@ -307,8 +305,9 @@ static void mtdoops_write(struct mtdoops_context *cxt, int panic)
 		pr_err("write failure at %ld (%td of %ld written), error %d\n",
 		       cxt->nextpage * record_size, retlen, record_size, ret);
 	mark_page_used(cxt, cxt->nextpage);
-out:
-	clear_bit(0, &cxt->oops_buf_busy);
+	memset(cxt->oops_buf, 0xff, record_size);
+
+	mtdoops_inc_counter(cxt, panic);
 }
 
 static void find_next_position(struct mtdoops_context *cxt)
@@ -413,7 +412,8 @@ static void mtdoops_add_reason(char *oops_buf, int reason,
 	memcpy(oops_buf + temp_len, str_buf, ret_len);
 }
 
-static void mtdoops_add_pmsg_head(char *oops_buf, enum mtdoops_log_type type)
+static void mtdoops_add_pmsg_head(char *oops_buf, size_t max_len,
+				  enum mtdoops_log_type type)
 {
 	char str_buf[80] = {0};
 	struct timespec64 now;
@@ -421,68 +421,20 @@ static void mtdoops_add_pmsg_head(char *oops_buf, enum mtdoops_log_type type)
 	unsigned long local_time;
 	int ret_len;
 
+	if (!max_len)
+		return;
+
 	ktime_get_coarse_real_ts64(&now);
 	local_time = (unsigned long)(now.tv_sec + 8 * 60 * 60);
 	time64_to_tm(local_time, 0, &ts);
 
-	ret_len = snprintf(str_buf, sizeof(str_buf),
-			   "\n```\n#### LOG TYPE:%s\n#####%04ld-%02d-%02d %02d:%02d:%02d\n```\n",
-			   type < ARRAY_SIZE(log_type) ? log_type[type] : "Unknown",
-			   ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday,
-			   ts.tm_hour, ts.tm_min, ts.tm_sec);
-
-	memcpy(oops_buf, str_buf, ret_len);
-}
-
-/*
- * Map the ramoops pmsg window. Mirrors the ram_vmap() body in
- * fs/pstore/ram_core.c so the window is reachable from the dumper.
- */
-static void *mtdoops_ram_vmap(phys_addr_t start, size_t size)
-{
-	struct page **pages;
-	phys_addr_t page_start;
-	unsigned int page_count, i;
-	void *vaddr;
-
-	page_start = start - offset_in_page(start);
-	page_count = DIV_ROUND_UP(size + offset_in_page(start), PAGE_SIZE);
-
-	pages = kmalloc_array(page_count, sizeof(struct page *), GFP_KERNEL);
-	if (!pages) {
-		pr_err("%s: Failed to allocate array for %u pages\n",
-		       __func__, page_count);
-		return NULL;
-	}
-
-	for (i = 0; i < page_count; i++) {
-		phys_addr_t addr = page_start + i * PAGE_SIZE;
-
-		pages[i] = pfn_to_page(addr >> PAGE_SHIFT);
-	}
-	/*
-	 * VM_IOREMAP bypasses this region during vread() and kmap_atomic()
-	 * (i.e. kcore) to avoid __va() failures.
-	 */
-	vaddr = vmap(pages, page_count, VM_MAP | VM_IOREMAP, PAGE_KERNEL);
-	kfree(pages);
-	if (!vaddr)
-		return NULL;
-
-	return vaddr + offset_in_page(start);
-}
-
-/*
- * Copy the last logcat (pmsg) ring behind the kmsg text. The ramoops window
- * is laid out as console_size then pmsg_size; only the pmsg part is read.
- *
- * The window is a ring: @start is the next write offset and @size counts the
- * bytes currently stored, so the oldest byte sits at start - size (modulo the
- * ring length).
- */
-static void mtdoops_ram_vunmap(void *addr)
-{
-	vunmap((void *)((unsigned long)addr & PAGE_MASK));
+	ret_len = scnprintf(str_buf, sizeof(str_buf),
+			    "\n```\n#### LOG TYPE:%s\n#####%04ld-%02d-%02d %02d:%02d:%02d\n```\n",
+			    type < ARRAY_SIZE(log_type) ? log_type[type] : "Unknown",
+			    ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday,
+			    ts.tm_hour, ts.tm_min, ts.tm_sec);
+	if (ret_len > 0)
+		memcpy(oops_buf, str_buf, min_t(size_t, ret_len, max_len));
 }
 
 /*
@@ -497,35 +449,26 @@ static size_t mtdoops_copy_pmsg(struct mtdoops_context *cxt, char *dst,
 				size_t room)
 {
 	struct pmsg_buffer_hdr *hdr;
-	phys_addr_t pstart;
 	unsigned long ring, start, oldest;
 	size_t marker, cp, first, second;
-	void *va;
+	void *va = smp_load_acquire(&cxt->pmsg_va);
 
-	if (!cxt->pmsg_data.pmsg_size || !cxt->pmsg_data.mem_address)
-		return 0;
-
-	pstart = cxt->pmsg_data.mem_address + cxt->pmsg_data.console_size;
-	va = mtdoops_ram_vmap(pstart, cxt->pmsg_data.pmsg_size);
-	if (!va)
+	if (!va || cxt->pmsg_data.pmsg_size <= sizeof(*hdr))
 		return 0;
 
 	hdr = va;
 	if (hdr->sig != MTDOOPS_PMSG_SIG) {
 		pr_err("mtdoops: read pmsg failed sig = 0x%x\n", hdr->sig);
-		mtdoops_ram_vunmap(va);
 		return 0;
 	}
 
-	ring = cxt->pmsg_data.pmsg_size;
+	ring = cxt->pmsg_data.pmsg_size - sizeof(*hdr);
 	marker = min_t(size_t, MTDOOPS_PMSG_HEAD_MAX, room);
 	cp = min3((size_t)atomic_read(&hdr->size), (size_t)ring, room - marker);
-	if (!cp) {
-		mtdoops_ram_vunmap(va);
+	if (!cp)
 		return 0;
-	}
 
-	start = (unsigned long)atomic_read(&hdr->start);
+	start = (unsigned long)(u32)atomic_read(&hdr->start);
 	if (start >= ring)
 		start %= ring;
 
@@ -541,9 +484,8 @@ static size_t mtdoops_copy_pmsg(struct mtdoops_context *cxt, char *dst,
 	if (second)
 		memcpy(dst + marker + first, hdr->data, second);
 
-	mtdoops_add_pmsg_head(dst, MTDOOPS_TYPE_PMSG);
+	mtdoops_add_pmsg_head(dst, marker, MTDOOPS_TYPE_PMSG);
 
-	mtdoops_ram_vunmap(va);
 	return cp + marker;
 }
 
@@ -582,7 +524,6 @@ static void mtdoops_do_dump(struct mtdoops_context *cxt,
 			     cxt->oops_buf + MTDOOPS_HEADER_SIZE + MTDOOPS_BANNER_MAX,
 			     min(record_size, lkmsg_record_size) - MTDOOPS_HEADER_SIZE - MTDOOPS_BANNER_MAX,
 			     &ret_len);
-	clear_bit(0, &cxt->oops_buf_busy);
 
 	/*
 	 * Record layout: header, reason banner, kmsg tail, logcat tail.
@@ -612,6 +553,8 @@ static void mtdoops_do_dump(struct mtdoops_context *cxt,
 		 */
 		mtdoops_write(cxt, 0);
 	}
+
+	clear_bit(0, &cxt->oops_buf_busy);
 
 	pr_err("mtdoops_do_dump() finish\n");
 }
@@ -793,6 +736,9 @@ static int mtdoops_pmsg_probe(struct platform_device *pdev)
 	u32 value;
 	int ret;
 
+	if (cxt->pmsg_va)
+		return -EBUSY;
+
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
 	if (!res) {
 		pr_err("failed to locate DT /reserved-memory resource\n");
@@ -818,7 +764,33 @@ static int mtdoops_pmsg_probe(struct platform_device *pdev)
 	pr_err("parse mtd_dt, pmsg_size = 0x%lx, console-size = 0x%lx\n",
 	       cxt->pmsg_data.pmsg_size, cxt->pmsg_data.console_size);
 
+	if (cxt->pmsg_data.pmsg_size > sizeof(struct pmsg_buffer_hdr) &&
+	    cxt->pmsg_data.console_size <= cxt->pmsg_data.mem_size &&
+	    cxt->pmsg_data.pmsg_size <=
+		    cxt->pmsg_data.mem_size - cxt->pmsg_data.console_size) {
+		phys_addr_t pstart = cxt->pmsg_data.mem_address +
+				     cxt->pmsg_data.console_size;
+		void *va = memremap(pstart, cxt->pmsg_data.pmsg_size,
+				    MEMREMAP_WB);
+
+		if (!va)
+			pr_warn("failed to remap pmsg region\n");
+		else
+			smp_store_release(&cxt->pmsg_va, va);
+	}
+
 	return 0;
+}
+
+static void mtdoops_pmsg_remove(struct platform_device *pdev)
+{
+	struct mtdoops_context *cxt = &oops_cxt;
+	void *va = smp_load_acquire(&cxt->pmsg_va);
+
+	if (va) {
+		smp_store_release(&cxt->pmsg_va, NULL);
+		memunmap(va);
+	}
 }
 
 static const struct of_device_id mtdoops_pmsg_dt_match[] = {
@@ -830,6 +802,7 @@ static const struct of_device_id mtdoops_pmsg_dt_match[] = {
 
 static struct platform_driver mtdoops_pmsg_driver = {
 	.probe	= mtdoops_pmsg_probe,
+	.remove	= mtdoops_pmsg_remove,
 	.driver	= {
 		.name		= "mtdoops_pmsg",
 		.of_match_table	= mtdoops_pmsg_dt_match,
