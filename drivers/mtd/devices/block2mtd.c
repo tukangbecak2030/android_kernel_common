@@ -30,6 +30,7 @@
 #include <linux/mtd/mtd.h>
 #include <linux/mutex.h>
 #include <linux/mount.h>
+#include <linux/sched/task.h>
 #include <linux/slab.h>
 #include <linux/major.h>
 
@@ -59,10 +60,9 @@ struct block2mtd_init_info {
 	int timeout;
 };
 
+static DEFINE_MUTEX(block2mtd_retry_lock);
 static bool block2mtd_first_init = true;
-static struct block2mtd_init_info *block2mtd_last_init;
 static struct task_struct *block2mtd_retry_thread;
-static char *block2mtd_device_name;
 
 #define BLOCK2MTD_RETRY_COUNT	20
 #define BLOCK2MTD_RETRY_DELAY_MS	2000
@@ -397,47 +397,52 @@ err_free_block2mtd:
 
 	/*
 	 * Only the first probe can schedule the late retry: the thread runs
-	 * once and owns the remembered device name afterwards.
+	 * once and owns its duplicated device name.
 	 */
-	if (block2mtd_first_init && block2mtd_device_name && !async) {
-		block2mtd_first_init = false;
-		block2mtd_last_init = kzalloc(sizeof(*block2mtd_last_init),
-					      GFP_KERNEL);
-		if (block2mtd_last_init) {
-			block2mtd_last_init->devname = block2mtd_device_name;
-			block2mtd_last_init->erase_size = erase_size;
-			block2mtd_last_init->timeout = timeout;
-			pr_err("block2mtd: scheduling retry for %s, erase_size %d, timeout %d\n",
-			       block2mtd_device_name, erase_size, timeout);
-			block2mtd_retry_thread =
-				kthread_run(block2mtd_retry_fn, NULL,
-					    "block2mtd_retry");
-			if (IS_ERR(block2mtd_retry_thread)) {
-				pr_err("block2mtd: cannot start retry thread\n");
-				block2mtd_retry_thread = NULL;
-				kfree(block2mtd_last_init);
-				block2mtd_last_init = NULL;
+	if (!async) {
+		mutex_lock(&block2mtd_retry_lock);
+		if (block2mtd_first_init) {
+			struct block2mtd_init_info *info;
+			struct task_struct *task;
+
+			block2mtd_first_init = false;
+			info = kzalloc(sizeof(*info), GFP_KERNEL);
+			if (info) {
+				info->devname = kstrdup(devname, GFP_KERNEL);
+				info->erase_size = erase_size;
+				info->timeout = timeout;
+			}
+			if (info && info->devname) {
+				pr_err("block2mtd: scheduling retry for %s, erase_size %d, timeout %d\n",
+				       info->devname, erase_size, timeout);
+				task = kthread_create(block2mtd_retry_fn, info,
+						      "block2mtd_retry");
+				if (IS_ERR(task)) {
+					pr_err("block2mtd: cannot start retry thread\n");
+					kfree(info->devname);
+					kfree(info);
+				} else {
+					get_task_struct(task);
+					block2mtd_retry_thread = task;
+					wake_up_process(task);
+				}
+			} else {
+				kfree(info);
 			}
 		}
+		mutex_unlock(&block2mtd_retry_lock);
 	}
 
 	return NULL;
 }
 
-static void block2mtd_free_retry_state(void)
-{
-	kfree(block2mtd_last_init);
-	block2mtd_last_init = NULL;
-	kfree(block2mtd_device_name);
-	block2mtd_device_name = NULL;
-}
-
 static int block2mtd_retry_fn(void *data)
 {
-	struct block2mtd_init_info *info = block2mtd_last_init;
+	struct block2mtd_init_info *info = data;
 	int retry_count = BLOCK2MTD_RETRY_COUNT;
+	bool put_self = false;
 
-	while (info && retry_count > 0) {
+	while (info && retry_count > 0 && !kthread_should_stop()) {
 		if (add_device(info->devname, info->erase_size, info->timeout,
 			       false, true)) {
 			pr_info("block2mtd: retry succeeded for %s\n",
@@ -445,11 +450,24 @@ static int block2mtd_retry_fn(void *data)
 			break;
 		}
 		pr_err("block2mtd: retry failed, %d left\n", retry_count - 1);
-		msleep(BLOCK2MTD_RETRY_DELAY_MS);
+		msleep_interruptible(BLOCK2MTD_RETRY_DELAY_MS);
 		retry_count--;
 	}
 
-	block2mtd_free_retry_state();
+	if (info) {
+		kfree(info->devname);
+		kfree(info);
+	}
+
+	mutex_lock(&block2mtd_retry_lock);
+	if (block2mtd_retry_thread == current) {
+		block2mtd_retry_thread = NULL;
+		put_self = true;
+	}
+	mutex_unlock(&block2mtd_retry_lock);
+
+	if (put_self)
+		put_task_struct(current);
 	return 0;
 }
 
@@ -575,13 +593,6 @@ static int block2mtd_setup2(const char *val)
 		pr_err("block2mtd: boot mode is %zu\n", label);
 	}
 
-	kfree(block2mtd_device_name);
-	block2mtd_device_name = kstrdup(name, GFP_KERNEL);
-	if (!block2mtd_device_name) {
-		pr_err("block2mtd: cannot remember device name\n");
-		return 0;
-	}
-
 	add_device(name, erase_size, timeout, label == 1, false);
 	return 0;
 }
@@ -634,12 +645,15 @@ static int __init block2mtd_init(void)
 static void block2mtd_exit(void)
 {
 	struct list_head *pos, *next;
+	struct task_struct *task;
 
-	if (block2mtd_retry_thread) {
-		kthread_stop(block2mtd_retry_thread);
-		block2mtd_retry_thread = NULL;
-	}
-	block2mtd_free_retry_state();
+	mutex_lock(&block2mtd_retry_lock);
+	task = block2mtd_retry_thread;
+	block2mtd_retry_thread = NULL;
+	mutex_unlock(&block2mtd_retry_lock);
+
+	if (task)
+		kthread_stop_put(task);
 
 	/* Remove the MTD devices */
 	list_for_each_safe(pos, next, &blkmtd_device_list) {
