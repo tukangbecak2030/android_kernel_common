@@ -39,11 +39,30 @@ void bb_cred_transfer(struct cred *new, const struct cred *old)
 	*tsec = *old_tsec;
 }
 
+static u32 bbg_resolve_sid(const char *ctx, u32 *cached, bool *resolved)
+{
+	u32 sid = SECSID_NULL;
+
+	if (smp_load_acquire(resolved))
+		return READ_ONCE(*cached);
+
+	if (!security_secctx_to_secid(ctx, strlen(ctx), &sid) &&
+	    sid != SECSID_NULL)
+		WRITE_ONCE(*cached, sid);
+
+	smp_store_release(resolved, true);
+	return READ_ONCE(*cached);
+}
+
 int bb_bprm_set_creds(struct linux_binprm *bprm)
 {
-	static int su_sid = -1;
-	static int magisk_sid = -1;
-	static int ksu_sid = -1;
+	static u32 su_sid = SECSID_NULL;
+	static u32 magisk_sid = SECSID_NULL;
+	static u32 ksu_sid = SECSID_NULL;
+	static bool su_resolved;
+	static bool magisk_resolved;
+	static bool ksu_resolved;
+	u32 su, magisk, ksu;
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
 	struct task_security_struct *new_selinux_tsec;
 	const struct task_security_struct *old_selinux_tsec;
@@ -69,34 +88,24 @@ int bb_bprm_set_creds(struct linux_binprm *bprm)
 	if (unlikely(!selinux_initialized_compat()))
 		return 0;
 
-	if (su_sid == -1) { // root impl compatible
-		if (security_secctx_to_secid("u:r:su:s0", strlen("u:r:su:s0"), &su_sid)) {
-			su_sid = -EINVAL;
-		}
-	}
-
-	if (magisk_sid == -1) {
-		if (security_secctx_to_secid("u:r:magisk:s0", strlen("u:r:magisk:s0"), &magisk_sid) != 0) {
-			magisk_sid = -EINVAL;
-		}
-	}
-
-	if (ksu_sid == -1) {
-				if (security_secctx_to_secid("u:r:ksu:s0", strlen("u:r:ksu:s0"), &ksu_sid) != 0) {
-						ksu_sid = -EINVAL;
-				}
-		}
+	su = bbg_resolve_sid("u:r:su:s0", &su_sid, &su_resolved);
+	magisk = bbg_resolve_sid("u:r:magisk:s0", &magisk_sid,
+				 &magisk_resolved);
+	ksu = bbg_resolve_sid("u:r:ksu:s0", &ksu_sid, &ksu_resolved);
 
 	if (unlikely(
-		old_selinux_tsec->sid == su_sid || old_selinux_tsec->osid == su_sid || // kernelsu old
-		new_selinux_tsec->sid == su_sid || new_selinux_tsec->osid == su_sid ||
-
-				old_selinux_tsec->sid == ksu_sid || old_selinux_tsec->osid == ksu_sid || // kernelsu new
-				new_selinux_tsec->sid == ksu_sid || new_selinux_tsec->osid == ksu_sid ||
-
-		old_selinux_tsec->sid == magisk_sid || old_selinux_tsec->osid == magisk_sid || // magisk/apatch
-		new_selinux_tsec->sid == magisk_sid || new_selinux_tsec->osid == magisk_sid
-	)) {
+		(su && (old_selinux_tsec->sid == su ||
+			old_selinux_tsec->osid == su ||
+			new_selinux_tsec->sid == su ||
+			new_selinux_tsec->osid == su)) ||
+		(ksu && (old_selinux_tsec->sid == ksu ||
+			 old_selinux_tsec->osid == ksu ||
+			 new_selinux_tsec->sid == ksu ||
+			 new_selinux_tsec->osid == ksu)) ||
+		(magisk && (old_selinux_tsec->sid == magisk ||
+			    old_selinux_tsec->osid == magisk ||
+			    new_selinux_tsec->sid == magisk ||
+			    new_selinux_tsec->osid == magisk)))) {
 		new_bbg_tsec->is_untrusted_process = 1;
 		pr_info("baseband_guard: pid %d has been marked as untrusted process due to its selinux domain\n",
 			current->pid);

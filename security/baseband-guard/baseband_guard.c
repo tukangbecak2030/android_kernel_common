@@ -13,6 +13,8 @@
 #include <linux/cred.h>
 #include <linux/dcache.h>
 #include <linux/hashtable.h>
+#include <linux/rculist.h>
+#include <linux/spinlock.h>
 
 #include "kernel_compat.h"
 #include "baseband_guard.h"
@@ -20,28 +22,52 @@
 #include "blkdev_helper.h"
 
 struct device_hash_node { dev_t dev; struct hlist_node h; };
-DEFINE_HASHTABLE(allowed_devs, 7);
+static DEFINE_HASHTABLE(allowed_devs, 7);
+static DEFINE_SPINLOCK(allowed_devs_lock);
 
 static bool allow_has(dev_t dev)
 {
 	struct device_hash_node *p;
 
-	hash_for_each_possible(allowed_devs, p, h, (u64)dev)
-		if (p->dev == dev)
+	rcu_read_lock();
+	hash_for_each_possible_rcu(allowed_devs, p, h, (u64)dev) {
+		if (p->dev == dev) {
+			rcu_read_unlock();
 			return true;
+		}
+	}
+	rcu_read_unlock();
 	return false;
 }
 
 static void allow_add(dev_t dev)
 {
-	struct device_hash_node *n;
+	struct device_hash_node *n, *p;
+	unsigned long flags;
+	bool exists = false;
+
 	if (!dev || allow_has(dev))
 		return;
 	n = kmalloc(sizeof(*n), GFP_ATOMIC);
 	if (!n)
 		return;
 	n->dev = dev;
-	hash_add(allowed_devs, &n->h, (u64)dev);
+
+	spin_lock_irqsave(&allowed_devs_lock, flags);
+	hash_for_each_possible(allowed_devs, p, h, (u64)dev) {
+		if (p->dev == dev) {
+			exists = true;
+			break;
+		}
+	}
+	if (!exists)
+		hash_add_rcu(allowed_devs, &n->h, (u64)dev);
+	spin_unlock_irqrestore(&allowed_devs_lock, flags);
+
+	if (exists) {
+		kfree(n);
+		return;
+	}
 	bb_pr("allow-cache dev %u:%u\n", MAJOR(dev), MINOR(dev));
 }
 
