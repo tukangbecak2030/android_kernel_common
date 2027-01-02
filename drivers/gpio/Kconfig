@@ -46,7 +46,8 @@ config GPIOLIB_IRQCHIP
 	bool
 
 config GPIO_SHARED
-	def_bool y
+	bool "Shared GPIO support"
+	default y
 	depends on HAVE_SHARED_GPIOS || COMPILE_TEST
 	select AUXILIARY_BUS
 
