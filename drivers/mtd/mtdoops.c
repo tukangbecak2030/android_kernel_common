@@ -507,6 +507,9 @@ static void mtdoops_do_dump(struct mtdoops_context *cxt,
 	if (reason == MTD_DUMP_OOPS && !dump_oops)
 		return;
 
+	if (test_and_set_bit(0, &cxt->oops_buf_busy))
+		return;
+
 	do_dump_count++;
 	pr_err("%s start, count = %d, page = %d, reason = %d, dump_count = %d\n",
 	       __func__, cxt->nextcount, cxt->nextpage, reason, do_dump_count);
@@ -518,8 +521,6 @@ static void mtdoops_do_dump(struct mtdoops_context *cxt,
 
 	kmsg_dump_rewind(&iter);
 
-	if (test_and_set_bit(0, &cxt->oops_buf_busy))
-		return;
 	kmsg_dump_get_buffer(&iter, true,
 			     cxt->oops_buf + MTDOOPS_HEADER_SIZE + MTDOOPS_BANNER_MAX,
 			     min(record_size, lkmsg_record_size) - MTDOOPS_HEADER_SIZE - MTDOOPS_BANNER_MAX,
