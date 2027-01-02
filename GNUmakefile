@@ -2,16 +2,36 @@ RODIN_TREE := $(CURDIR)
 
 RODIN_JOBS := $(shell nproc)
 
-RODIN_CLANG_DIR ?= clang-r596125
-RODIN_RUST_DIR ?= rust-toolchain/linux-x86/1.91.1.p5
-export PATH := $(RODIN_TREE)/tools/pahole:$(RODIN_TREE)/../prebuilts/$(RODIN_RUST_DIR)/bin:$(RODIN_TREE)/../prebuilts/clang/host/linux-x86/$(RODIN_CLANG_DIR)/bin:$(PATH)
-export LIBCLANG_PATH := $(RODIN_TREE)/../prebuilts/clang/host/linux-x86/$(RODIN_CLANG_DIR)/lib
-export PAHOLE := $(RODIN_TREE)/tools/pahole/pahole
+RODIN_TOOLCHAIN_DIR ?= $(RODIN_TREE)/../prebuilts/llvm-23.1.8-rust-1.100.1
+RODIN_PAHOLE_PATH := $(if $(wildcard $(RODIN_TREE)/tools/pahole),$(RODIN_TREE)/tools/pahole:)
+RODIN_TOOLCHAIN_PATH := $(if $(wildcard $(RODIN_TOOLCHAIN_DIR)/bin),$(RODIN_TOOLCHAIN_DIR)/bin:)
+export PATH := $(RODIN_PAHOLE_PATH)$(RODIN_TOOLCHAIN_PATH)$(PATH)
+
+ifneq ($(wildcard $(RODIN_TOOLCHAIN_DIR)/lib),)
+LIBCLANG_PATH ?= $(RODIN_TOOLCHAIN_DIR)/lib
+export LIBCLANG_PATH
+else ifeq ($(origin LIBCLANG_PATH),undefined)
+RODIN_CLANG_BIN := $(shell command -v clang 2>/dev/null)
+ifneq ($(RODIN_CLANG_BIN),)
+RODIN_CLANG_LIBDIR := $(abspath $(dir $(RODIN_CLANG_BIN))../lib)
+ifneq ($(wildcard $(RODIN_CLANG_LIBDIR)/libclang*.so*),)
+export LIBCLANG_PATH := $(RODIN_CLANG_LIBDIR)
+endif
+endif
+endif
+
+PAHOLE ?= $(RODIN_TREE)/tools/pahole/pahole
+export PAHOLE
 
 export KCFLAGS := -Wno-unused-command-line-argument
 
 export ARCH := arm64
-export LLVM := $(CURDIR)/../prebuilts/clang/host/linux-x86/$(RODIN_CLANG_DIR)/bin/
+ifneq ($(wildcard $(RODIN_TOOLCHAIN_DIR)/bin),)
+LLVM ?= $(RODIN_TOOLCHAIN_DIR)/bin/
+else
+LLVM ?= 1
+endif
+export LLVM
 
 export KCONFIG_EXT_PREFIX := rodin-ext/
 export DEVICE_MODULES_REL_DIR := kernel_device_modules
