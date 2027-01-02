@@ -21,6 +21,7 @@
 #include <linux/delay.h>
 #include <linux/fs.h>
 #include <linux/blkdev.h>
+#include <linux/device.h>
 #include <linux/backing-dev.h>
 #include <linux/bio.h>
 #include <linux/pagemap.h>
@@ -32,6 +33,7 @@
 #include <linux/mount.h>
 #include <linux/sched/task.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/major.h>
 
 /* Maximum number of comma-separated items in the 'block2mtd=' parameter */
@@ -237,6 +239,43 @@ static void block2mtd_free_device(struct block2mtd_dev *dev)
 	kfree(dev);
 }
 
+static int block2mtd_match_dev_by_label(struct device *dev, const void *data)
+{
+	struct block_device *bdev = dev_to_bdev(dev);
+	const char *label = data;
+
+	if (!bdev->bd_meta_info ||
+	    strcmp(label, (const char *)bdev->bd_meta_info->volname))
+		return 0;
+	return 1;
+}
+
+static struct file *block2mtd_open_by_partlabel(const char *devname,
+						blk_mode_t mode,
+						struct block2mtd_dev *dev)
+{
+	const char *label;
+	struct device *bdev_dev;
+	dev_t devt;
+	size_t len;
+
+	len = str_has_prefix(devname, "/dev/block/by-name/");
+	if (!len)
+		len = str_has_prefix(devname, "PARTNAME=");
+	if (!len || !devname[len])
+		return ERR_PTR(-ENODEV);
+
+	label = devname + len;
+	bdev_dev = class_find_device(&block_class, NULL, label,
+				     block2mtd_match_dev_by_label);
+	if (!bdev_dev)
+		return ERR_PTR(-ENODEV);
+
+	devt = bdev_dev->devt;
+	put_device(bdev_dev);
+	return bdev_file_open_by_dev(devt, mode, dev, NULL);
+}
+
 /*
  * This function is marked __ref because it calls the __init marked
  * early_lookup_bdev when called from the early boot code.
@@ -310,14 +349,22 @@ static struct block2mtd_dev *add_device(char *devname, int erase_size,
 	 * below so /init starts immediately and avoids an AP_WDT reset.
 	 */
 	if (retry && system_state >= SYSTEM_RUNNING) {
-		pr_err("block2mtd: %s not ready, boot mode is recovery\n",
-		       devname);
+		if (IS_ERR(bdev_file))
+			bdev_file = block2mtd_open_by_partlabel(devname, mode,
+								dev);
+		if (IS_ERR(bdev_file))
+			pr_err("block2mtd: %s not ready, boot mode is recovery\n",
+			       devname);
 		for (i = 0; IS_ERR(bdev_file) && i <= timeout; i++) {
 			if (i)
 				msleep(BLOCK2MTD_RETRY_DELAY_MS);
 			wait_for_device_probe();
 			pr_err("block2mtd: retry %d, devname is %s\n", i, devname);
 			bdev_file = bdev_file_open_by_path(devname, mode, dev, NULL);
+			if (IS_ERR(bdev_file))
+				bdev_file = block2mtd_open_by_partlabel(devname,
+									mode,
+									dev);
 		}
 	}
 
@@ -334,6 +381,8 @@ static struct block2mtd_dev *add_device(char *devname, int erase_size,
 		       devname);
 		goto err_free_block2mtd;
 	}
+	if (IS_ERR(bdev_file))
+		bdev_file = block2mtd_open_by_partlabel(devname, mode, dev);
 	if (IS_ERR(bdev_file))
 		bdev_file = mdtblock_early_get_bdev(devname, mode,
 						      async ? 0 : timeout, dev);
